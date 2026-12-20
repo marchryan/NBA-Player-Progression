@@ -108,15 +108,162 @@ for player in sorted(player_data["Player"].unique()):
 
     print(f"{player}: {seasons}")
 
-# IDENTIFY MISSING SEASONS
-all_years = set(range(2010, 2026))
+
+# KNOWN DATA EXCEPTIONS
+
+# Known data exceptions
+
+data_exceptions = [
+    {
+        "Player": "Giannis Antetokounmpo",
+        "Year": 2016,
+        "Issue": "Missing season record",
+        "Status": "Needs external verification"
+    },
+    {
+        "Player": "Klay Thompson",
+        "Year": 2020,
+        "Issue": "No playing season due to injury",
+        "Status": "Expected absence"
+    },
+    {
+        "Player": "Klay Thompson",
+        "Year": 2021,
+        "Issue": "No playing season due to injury",
+        "Status": "Expected absence"
+    },
+    {
+        "Player": "Nikola Jokic",
+        "Year": 2023,
+        "Issue": "Missing season record",
+        "Status": "Needs external verification"
+    },
+    {
+        "Player": "Nikola Jokic",
+        "Year": 2024,
+        "Issue": "Missing season record",
+        "Status": "Needs external verification"
+    }
+]
+
+exceptions_df = pd.DataFrame(data_exceptions)
+
+print("\n--- DATA EXCEPTIONS ---")
+print(exceptions_df.to_string(index=False))
+
+
+# Identify career gaps
+print("\n--- INTERNAL CAREER GAPS ---")
 
 for player in sorted(player_data["Player"].unique()):
-    player_years = set(
+
+    player_years = sorted(
         player_data.loc[
-            player_data["Player"] == player, "Year"       # This will identify every year from 2010-2025 where player doesn't have a record
+            player_data["Player"] == player, "Year"
         ].tolist()
     )
 
-    missing_years = sorted(all_years - player_years)
-    print(f"{player}: {missing_years}")
+    first_year = min(player_years)
+    last_year = max(player_years)
+
+    expected_years = set(range(first_year, last_year + 1))
+    actual_years = set(player_years)
+
+    missing_years = sorted(expected_years - actual_years)
+
+    if missing_years:
+        print(f"{player}: {missing_years}")
+    else:
+        print(f"{player}: No internal gaps")
+
+
+# VERIFY EXISTENCE OF TOT RECORDS
+# Inspect available season values
+print("\n--- DATASET SEASON VALUES ---")
+
+print(sorted(df["Year"].unique().tolist()))
+
+# Check for combined-team records (tot)
+print("\n--- COMBINED TEAM RECORDS ---")
+tot_records = df[
+    df["Team"].astype("string").str.strip().str.upper() == "TOT"
+]
+print("Total TOT records:", len(tot_records))
+
+if not tot_records.empty:
+    print(tot_records[
+        ["player", "Year", "Team"]
+          ].head(20).to_string(index=False))
+
+# Find players wiht multiple team records in one year
+print("\n--- MULTIPLE TEAM RECORDS ACROSS DATASET")
+
+team_counts = (
+    df.groupby(["Player", "Year"])["Team"]
+    .nunique()
+)
+
+multi_team = team_counts[team_counts > 1]
+print("Player-season combinations with multiple teams:", len(multi_team))
+
+if not multi_team.empty:
+    multi_team_keys = multi_team.reset_index()[
+        ["Player", "Year"]
+    ]
+    multi_team_details = df.merge(
+        multi_team_keys,
+        on=["Player", "Year"],
+        how="inner"
+    ).sort_values(["Player", "Year", "Team"])
+
+    print(
+        multi_team_details[
+            ["Player", "Year", "Team"]
+        ].head(40).to_string(index=False)
+    )
+
+
+# Checking season year convention
+
+print("\n--- SEASON LABEL VERIFICATION ---")
+
+verification_players = [
+    "Stephen Curry",
+    "Giannis Antetokounmpo",
+    "Nikola Jokic",
+    "Klay Thompson"
+]
+
+for player in verification_players:
+
+    records = player_data[
+        player_data["Player"] == player
+    ].sort_values("Year")
+
+    print(f"\n{player}")
+
+    print(
+        records[
+            ["Year", "Age", "Team", "G", "PTS"]
+        ].to_string(index=False)
+    )
+
+
+# Create a working copy of selected player data
+analysis_df = player_data.copy()
+
+# Convert ending-year labels into NBA season labels
+analysis_df["Season"] = (
+    (analysis_df["Year"] - 1).astype(str)
+    + "-"
+    + analysis_df["Year"].astype(str).str[-2:]
+)
+
+# Display standardized season labels
+print("\n--- STANDARDIZED NBA SEASONS ---")
+
+print(
+    analysis_df[
+        ["Player", "Year", "Season"]
+    ].head(15).to_string(index=False)
+)
