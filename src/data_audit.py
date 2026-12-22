@@ -258,6 +258,31 @@ analysis_df["Season"] = (
     + "-"
     + analysis_df["Year"].astype(str).str[-2:]
 )
+# Inspect dataset structure
+print("\n--- DATASET STRUCTURE ---")
+
+print("\nColumn names:")
+print(analysis_df.columns.tolist())
+
+print("\nData types:")
+print(analysis_df.dtypes)
+
+print("\nDataset information:")
+analysis_df.info()
+
+# Reset index for the working dataset
+analysis_df = analysis_df.reset_index(drop=True)
+
+# Remove columns not needed for initial player development analysis
+analysis_df = analysis_df.drop(columns=["Salary"])
+
+# Display cleaned dataset dimensions
+print("\n--- PREPARED DATASET ---")
+print("Dataset shape:", analysis_df.shape)
+
+# Confirm index starts at zero
+print("\nFirst five records:")
+print(analysis_df.head().to_string(index=False))
 
 # Display standardized season labels
 print("\n--- STANDARDIZED NBA SEASONS ---")
@@ -267,3 +292,79 @@ print(
         ["Player", "Year", "Season"]
     ].head(15).to_string(index=False)
 )
+
+# ---------------------- STATISTICAL CATEGORIES FOR PLAYER DEVELOPMENT ------------------
+development_categories = {
+    "Scoring": [
+        "PTS",
+        "FGA",
+        "FTA"
+    ],
+    "Shooting": [
+        "FG%",
+        "3P%",
+        "2P%",
+        "eFG%",
+        "FT%",
+        "3PA"
+    ],
+    "Playmaking": [
+        "AST",
+        "TOV"
+    ],
+    "Rebounding": [
+        "ORB",
+        "DRB"
+    ],
+    "Defense": [
+        "STL",
+        "BLK",
+        "PF"
+    ],
+    "Role & Usage": [
+        "MP",
+        "GS",
+        "G",
+        "Pos",
+        "Team"
+    ]
+}
+# ---------------------------- PER 36 Calculations -------------------------
+per_36_stats = [
+    "PTS",
+    "FGA",
+    "FTA",
+    "3PA",
+    "AST",
+    "TOV",
+    "ORB",
+    "DRB",
+    "STL",
+    "BLK",
+    "PF"
+]
+# calculate each stat relative to 36 min.
+for stat in per_36_stats:
+    analysis_df[f"{stat}_36"] = (
+        analysis_df[stat] / analysis_df["MP"]
+    ) * 36
+# sort records by player and season
+analysis_df = analysis_df.sort_values(
+    by=["Player", "Year"]
+).reset_index(drop=True)
+#Display per-36 stats
+print("\n--- PER 36-MINUTE STATISTICS ---")
+print(
+    analysis_df[
+        ["Player", "Season", "MP", "PTS_36", "AST_36", "TRB", "STL_36", "BLK_36"]
+    ].head(15).round(2).to_string(index=False)
+)
+
+
+
+# Display category structure
+print("\n--- DEVELOPMENT CATEGORIES ---")
+for category, stats in development_categories.items():
+    print(f"\n{category}:")
+    for stat in stats:
+        print(f"  - {stat}")
